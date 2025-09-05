@@ -1,25 +1,25 @@
-# team000-sample
+# team107
 
 ## Basic Information
 
 |   Info      |        Description     |
 | ----------- | ---------------------- |
-| TeamID      |        Team-000        |
-| TeamName    |         sample         |
-| Captain     |       Abdu Alawini     |
-| Captain     |  alawini@illinois.edu  |
-| Member1     |  Shadman Saqib Eusuf   |
-| Member1     |  seusuf2@illinois.edu  |
-| Member2     |     Aryaman Nasare     |
-| Member2     |  nasare2@illinois.edu  |
-| Member3     |                        |
-| Member3     |                        |
+| TeamID      |        Team-107        |
+| TeamName    | GaslightGatekeepGirlboss |
+| Captain     |       Carissa Lau    |
+| Captain     |  clau25@illinois.edu |
+| Member1     |   Yicheng Cao        |
+| Member1     |  cao58@illinois.edu  |
+| Member2     |     Ayana Patidar    |
+| Member2     |  ayanap2@illinois.edu|
+| Member3     |      Helen Ryding    |
+| Member3     | hryding2@illinois.edu |
 
 ## Project Information
 
 |   Info      |        Description     |
 | ----------- | ---------------------- |
-|  Title      |       ProjectTitle     |
+|  Title      |       (TBD)    |
 | System URL  |      link_to_system    |
 | Video Link  |      link_to_video     |
 
