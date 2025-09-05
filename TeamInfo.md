@@ -5,7 +5,7 @@
 |   Info      |        Description     |
 | ----------- | ---------------------- |
 | TeamID      |        Team-107        |
-| TeamName    | GaslightGatekeepGirlboss |
+| TeamName    | GaslightGatekeepSQLboss |
 | Captain     |       Carissa Lau    |
 | Captain     |  clau25@illinois.edu |
 | Member1     |   Yicheng Cao        |
