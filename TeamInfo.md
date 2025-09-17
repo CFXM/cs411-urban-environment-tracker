@@ -25,4 +25,4 @@
 
 ## Project Summary
 
-This is a summary of the project!
+The urban environments of the world we live in today are often under scrutiny. This project aims to develop a comprehensive analysis of these environments for people looking to live in these cities, and also those who are just planning to visit. We are interested in aggregating data about urban livability— using factors such as air and water  quality, public transportation access, walkability, green energy access, weather, and pollen dissemination. 
