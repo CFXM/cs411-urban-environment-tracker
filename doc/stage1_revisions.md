@@ -1,0 +1,1 @@
+We have revised our Stage 1 project proposal by adding the CRUD and search functionality that was missing in our original paper. We are addressing the comments "-1: Lacks description about CRUD operations. The proposal only describes read-only query functionality without demonstrating the comprehensive database interactions required". 
