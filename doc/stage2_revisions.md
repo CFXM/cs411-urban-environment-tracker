@@ -1,0 +1,3 @@
+We revised our Stage 2 UML diagram by removing all foreign-key attributes such as weather_id and air_quality_id from both the CityData and CityDataHistory entities.
+Instead, we now represent these dependencies through explicit relationships (e.g., CurrentWeather, CurrentAirQuality, RecordsWeather, RecordsAirQuality) with proper cardinalities.
+This addresses the comment “-1: Foreign keys should not appear in the ER/UML diagram.”
