@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title><%= title %></title>
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+    />
+    <style>
+      body {
+        padding: 1.5rem;
+      }
+      #progressArea {
+        margin-top: 1rem;
+      }
+      #progressBarOuter {
+        width: 100%;
+        height: 24px;
+        border-radius: 4px;
+        background-color: #eee;
+        overflow: hidden;
+      }
+      #progressBarInner {
+        height: 100%;
+        width: 0%;
+        background-color: #0d6efd;
+        transition: width 0.3s ease;
+      }
+      #logBox {
+        margin-top: 0.5rem;
+        max-height: 300px;
+        overflow-y: auto;
+        font-size: 0.8rem;
+        white-space: pre-wrap;
+        border: 1px solid #ccc;
+        padding: 0.5rem;
+      }
+    </style>
+  </head>
+  <body>
+    <h1><%= title %></h1>
+    <form action="/admin/logout" method="POST" class="mb-3">
+      <button class="btn btn-outline-secondary" type="submit">Log out</button>
+    </form>
+
+    <h2>Refresh Data (Weather &amp; AQI)</h2>
+    <button id="refreshBtn" class="btn btn-primary mb-2">
+      🔄 Start Refresh
+    </button>
+
+    <div id="status" class="text-muted mb-1">Idle</div>
+
+    <div id="progressArea" style="display: none;">
+      <div id="progressBarOuter">
+        <div id="progressBarInner"></div>
+      </div>
+      <div id="progressText" class="mt-1 small text-muted">
+        0% — Waiting...
+      </div>
+    </div>
+
+    <div id="logBox" class="mt-2 small"></div>
+
+    <script>
+      const refreshBtn = document.getElementById('refreshBtn');
+      const statusEl = document.getElementById('status');
+      const progressArea = document.getElementById('progressArea');
+      const bar = document.getElementById('progressBarInner');
+      const progressText = document.getElementById('progressText');
+      const logBox = document.getElementById('logBox');
+
+      function appendLog(msg) {
+        const time = new Date().toLocaleTimeString();
+        logBox.textContent += `[${time}] ${msg}\n`;
+        logBox.scrollTop = logBox.scrollHeight;
+      }
+
+      refreshBtn.addEventListener('click', async (e) => {
+        e.preventDefault();
+
+        statusEl.textContent = 'Starting refresh...';
+        progressArea.style.display = 'block';
+        bar.style.width = '0%';
+        progressText.textContent = '0% — Starting...';
+        logBox.textContent = '';
+
+        try {
+          const res = await fetch('/admin/refresh-data', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/x-www-form-urlencoded',
+            },
+          });
+
+          if (!res.ok) {
+            const text = await res.text();
+            statusEl.textContent = 'Failed to start task: ' + text;
+            appendLog('Start failed: ' + text);
+            return;
+          }
+
+          const text = await res.text();
+          statusEl.textContent = 'Task is running...';
+          appendLog(text);
+
+          pollProgress();
+        } catch (err) {
+          statusEl.textContent =
+            'Error when starting refresh: ' + err.message;
+          appendLog('Error: ' + err.message);
+        }
+      });
+
+      async function pollProgress() {
+        try {
+          const res = await fetch('/admin/progress');
+          if (!res.ok) {
+            statusEl.textContent = 'Progress request failed.';
+            appendLog('Progress request failed with status ' + res.status);
+            return;
+          }
+
+          const p = await res.json();
+
+          const pct = Math.min(
+            100,
+            Math.floor((p.current / p.total) * 100)
+          );
+          bar.style.width = pct + '%';
+          progressText.textContent =
+            pct + '% — ' + (p.message || '');
+
+          statusEl.textContent = p.running
+            ? 'Task is running...'
+            : p.done
+            ? 'Task finished.'
+            : 'Idle.';
+
+          if (p.message) {
+            appendLog(p.message);
+          }
+
+          if (p.running) {
+            setTimeout(pollProgress, 20000);
+          }
+        } catch (e) {
+          statusEl.textContent =
+            'Error while polling progress: ' + e.message;
+          appendLog('Poll error: ' + e.message);
+        }
+      }
+    </script>
+  </body>
+</html>
