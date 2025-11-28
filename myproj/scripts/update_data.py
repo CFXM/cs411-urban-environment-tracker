@@ -117,7 +117,7 @@ def main():
         lon = city["lon"]
         prev_aqi_id = city["air_quality_id"]
         prev_weather_id = city["weather_id"]
-        snapshot_time = datetime()
+        snapshot_time = datetime.utcnow()
 
         print(f"\n=== Updating city: {name} (ID={city_id}) ===")
 
@@ -145,7 +145,7 @@ def main():
         cursor.execute("""
             INSERT INTO Weather (weather_id, updated_at, temp_c, humidity_pct)
             VALUES (%s, %s, %s, %s);
-        """, (this_weather_id, datetime(), temp_c, humidity))
+        """, (this_weather_id, datetime.utcnow(), temp_c, humidity))
         db.commit()
         print(f"  [Weather] Inserted id={this_weather_id}, temp={temp_c}, humidity={humidity}")
 
@@ -158,7 +158,7 @@ def main():
         cursor.execute("""
             INSERT INTO AirQuality (air_quality_id, updated_at, aqi)
             VALUES (%s, %s, %s);
-        """, (this_aqi_id, datetime(), aqi_val))
+        """, (this_aqi_id, datetime.utcnow(), aqi_val))
         db.commit()
         print(f"  [AirQuality] Inserted id={this_aqi_id}, aqi={aqi_val}")
 
@@ -166,7 +166,7 @@ def main():
             UPDATE CityData
             SET weather_id = %s, air_quality_id = %s, updated_at = %s
             WHERE city_id = %s;
-        """, (this_weather_id, this_aqi_id, datetime(), city_id))
+        """, (this_weather_id, this_aqi_id, datetime.utcnow(), city_id))
         db.commit()
         print("  [CityData] Updated with new weather/air_quality_id and updated_at.")
 

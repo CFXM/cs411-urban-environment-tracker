@@ -36,7 +36,194 @@ function requireAdmin(req, res, next) {
     res.redirect('/admin/login');
 }
 
-app.get('/', (req, res) => res.render('index', { title: 'CS411 Demo' }));
+function requireUser(req, res, next) {
+    if (req.session && req.session.user) return next();
+
+    if (req.path.startsWith('/api/')) {
+        return res.status(401).json({ error: 'Not logged in' });
+    }
+
+    return res.redirect('/login');
+}
+
+app.get('/', (req, res) => res.render('index', {title: 'CS411 Demo', user: req.session.user || null}));
+
+app.get('/login', (req, res) => {
+    if (req.session.user) return res.redirect('/');
+    res.render('login', { title: 'User Login', error: null });
+});
+
+app.post('/login', async (req, res) => {
+    const { email, password } = req.body;
+
+    let connection;
+    try {
+        connection = await mysql.createConnection(dbConfig);
+
+        const [rows] = await connection.query(
+            'SELECT * FROM Account WHERE email = ? AND password = ?',
+            [email, password]
+        );
+
+        if (rows.length === 0) {
+            return res.status(401).render('login', {
+                title: 'User Login',
+                error: 'Invalid email or password'
+            });
+        }
+
+        const user = rows[0];
+        req.session.user = {
+            account_id: user.account_id,
+            email: user.email
+        };
+
+        return res.redirect('/');
+    } catch (e) {
+        console.error('User login error:', e);
+        return res.status(500).render('login', {
+            title: 'User Login',
+            error: 'Server error, please try again later'
+        });
+    } finally {
+        if (connection) await connection.end();
+    }
+});
+
+app.get('/register', (req, res) => {
+    if (req.session.user) return res.redirect('/');
+    res.render('register', { title: 'User Register', error: null });
+});
+
+app.post('/register', async (req, res) => {
+    const { email, password, confirm_password } = req.body;
+
+    if (!email || !password || !confirm_password) {
+        return res.render('register', {
+            title: 'User Register',
+            error: 'All fields are required'
+        });
+    }
+
+    if (password !== confirm_password) {
+        return res.render('register', {
+            title: 'User Register',
+            error: 'Passwords do not match'
+        });
+    }
+
+    let connection;
+    try {
+        connection = await mysql.createConnection(dbConfig);
+
+        const [exists] = await connection.query(
+            'SELECT account_id FROM Account WHERE email = ?',
+            [email]
+        );
+        if (exists.length > 0) {
+            return res.render('register', {
+                title: 'User Register',
+                error: 'Email already registered'
+            });
+        }
+
+        const [rows] = await connection.query(
+            'SELECT COALESCE(MAX(account_id), 0) AS max_id FROM Account;'
+        );
+        const next_account_id = rows[0].max_id + 1;
+
+        await connection.query(
+            'INSERT INTO Account (account_id, email, password) VALUES (?, ?, ?)',
+            [next_account_id, email, password]
+        );
+
+        return res.redirect('/login');
+    } catch (e) {
+        console.error('User register error:', e);
+        return res.status(500).render('register', {
+            title: 'User Register',
+            error: 'Server error, please try again later'
+        });
+    } finally {
+        if (connection) await connection.end();
+    }
+});
+
+app.get('/change-password', requireUser, (req, res) => {
+    res.render('change_password', {
+        title: 'Change Password',
+        error: null,
+        success: null
+    });
+});
+
+app.post('/change-password', requireUser, async (req, res) => {
+    const { old_password, new_password, confirm_password } = req.body;
+
+    if (!old_password || !new_password || !confirm_password) {
+        return res.render('change_password', {
+            title: 'Change Password',
+            error: 'All fields are required',
+            success: null
+        });
+    }
+
+    if (new_password !== confirm_password) {
+        return res.render('change_password', {
+            title: 'Change Password',
+            error: 'New passwords do not match',
+            success: null
+        });
+    }
+
+    let connection;
+    try {
+        connection = await mysql.createConnection(dbConfig);
+
+        const [rows] = await connection.query(
+            'SELECT * FROM Account WHERE account_id = ?',
+            [req.session.user.account_id]
+        );
+        if (rows.length === 0) {
+            return res.render('change_password', {
+                title: 'Change Password',
+                error: 'User not found',
+                success: null
+            });
+        }
+
+        const user = rows[0];
+        if (user.password !== old_password) {
+            return res.render('change_password', {
+                title: 'Change Password',
+                error: 'Old password is incorrect',
+                success: null
+            });
+        }
+
+        await connection.query(
+            'UPDATE Account SET password = ? WHERE account_id = ?',
+            [new_password, user.account_id]
+        );
+
+        return res.render('change_password', {
+            title: 'Change Password',
+            error: null,
+            success: 'Password changed successfully'
+        });
+    } catch (e) {
+        console.error('Change password error:', e);
+        return res.status(500).render('change_password', {
+            title: 'Change Password',
+            error: 'Server error, please try again later',
+            success: null
+        });
+    } finally {
+        if (connection) await connection.end();
+    }
+});
+
+app.get('/logout', (req, res) => req.session.destroy(() => {res.redirect('/login');}));
 
 app.get('/admin', requireAdmin, (req, res) => res.render('admin', { title: 'Admin Panel' }));
 
@@ -156,7 +343,7 @@ app.get('/health', async (req, res) => {
     }
 });
 
-app.get('/api/q1', async (req, res) => {
+app.get('/api/q1', requireUser, async (req, res) => {
     let connection;
     const sql = `
         SELECT c.city_id, c.name AS city_name, c.state_code, w.temp_c, s.avg_temp
@@ -183,7 +370,7 @@ app.get('/api/q1', async (req, res) => {
     }
 });
 
-app.get('/api/q2', async (req, res) => {
+app.get('/api/q2', requireUser, async (req, res) => {
     let connection;
     const sql = `
         SELECT c.state_code, MAX(w.temp_c) AS state_temp
@@ -208,7 +395,7 @@ app.get('/api/q2', async (req, res) => {
     }
 });
 
-app.get('/api/q3', async (req, res) => {
+app.get('/api/q3', requireUser, async (req, res) => {
     let connection;
     const sql = `
         SELECT c.state_code
@@ -232,7 +419,7 @@ app.get('/api/q3', async (req, res) => {
     }
 });
 
-app.get('/api/q4', async (req, res) => {
+app.get('/api/q4', requireUser, async (req, res) => {
     let connection;
     const sql = `
         SELECT c.city_id, c.name AS city_name, COUNT(fc.account_id) AS num_favorites

@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title><%= title %></title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    
+    <style>
+      body {
+        background-color: #f4f6f9; /* Consistent light gray background */
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 100vh;
+        margin: 0;
+        font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      }
+
+      .register-card {
+        width: 100%;
+        max-width: 450px; /* Slightly wider than login to accommodate extra fields comfortably */
+        border: none;
+        border-radius: 1rem;
+        box-shadow: 0 0.5rem 1.5rem rgba(0, 0, 0, 0.08);
+        background-color: #ffffff;
+      }
+
+      .card-body {
+        padding: 2.5rem;
+      }
+
+      .form-control:focus {
+        border-color: #0d6efd;
+        box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.15);
+      }
+      
+      .btn-primary {
+        padding: 0.6rem;
+        font-weight: 600;
+      }
+    </style>
+  </head>
+  <body>
+
+    <div class="card register-card">
+      <div class="card-body">
+        
+        <div class="text-center mb-4">
+          <div class="mb-3">
+            <i class="bi bi-person-plus-fill text-primary" style="font-size: 3rem;"></i>
+          </div>
+          <h3 class="fw-bold text-dark">Create Account</h3>
+          <p class="text-secondary small">Join us to track urban environments</p>
+        </div>
+
+        <% if (error) { %>
+          <div class="alert alert-danger d-flex align-items-center small" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>
+            <div><%= error %></div>
+          </div>
+        <% } %>
+
+        <form method="POST" action="/register">
+          
+          <div class="mb-3">
+            <label class="form-label text-secondary small text-uppercase fw-bold">Email Address</label>
+            <div class="input-group">
+              <span class="input-group-text bg-light border-end-0"><i class="bi bi-envelope"></i></span>
+              <input 
+                type="email" 
+                name="email" 
+                class="form-control border-start-0 ps-0" 
+                required 
+                placeholder="name@example.com"
+              >
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label text-secondary small text-uppercase fw-bold">Password</label>
+            <div class="input-group">
+              <span class="input-group-text bg-light border-end-0"><i class="bi bi-lock"></i></span>
+              <input 
+                type="password" 
+                name="password" 
+                class="form-control border-start-0 ps-0" 
+                required 
+                placeholder="Create a password"
+              >
+            </div>
+          </div>
+
+          <div class="mb-4">
+            <label class="form-label text-secondary small text-uppercase fw-bold">Confirm Password</label>
+            <div class="input-group">
+              <span class="input-group-text bg-light border-end-0"><i class="bi bi-shield-lock"></i></span>
+              <input 
+                type="password" 
+                name="confirm_password" 
+                class="form-control border-start-0 ps-0" 
+                required 
+                placeholder="Repeat your password"
+              >
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-primary w-100 mb-3">
+            Register
+          </button>
+
+          <div class="text-center border-top pt-3">
+            <span class="text-muted small">Already have an account?</span>
+            <a href="/login" class="text-decoration-none fw-semibold ms-1">Login</a>
+          </div>
+
+        </form>
+      </div>
+    </div>
+
+  </body>
+</html>
