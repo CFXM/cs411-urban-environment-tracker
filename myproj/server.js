@@ -48,6 +48,61 @@ function requireUser(req, res, next) {
 
 app.get('/', (req, res) => res.render('index', {title: 'CS411 Demo', user: req.session.user || null}));
 
+app.get('/cities', requireUser, async (req, res) => {
+    const keyword = (req.query.q || '').trim();
+    const accountId = req.session.user.account_id;
+    let connection;
+
+    try {
+        connection = await mysql.createConnection(dbConfig);
+
+        let sql;
+        let params = [];
+
+        if (keyword) {
+            sql = `
+                SELECT c.city_id, c.name, c.state_code, c.country_code, f.purpose AS favorite_purpose
+                FROM CityData c
+                LEFT JOIN FavoriteCity f
+                  ON f.city_id = c.city_id
+                  AND f.account_id = ?
+                WHERE c.name        LIKE CONCAT('%', ?, '%')
+                ORDER BY c.state_code, c.name
+                LIMIT 200;
+            `;
+            params = [accountId, keyword];
+        } else {
+            sql = `
+                SELECT c.city_id, c.name, c.state_code, c.country_code, f.purpose AS favorite_purpose
+                FROM CityData c
+                LEFT JOIN FavoriteCity f
+                  ON f.city_id = c.city_id
+                  AND f.account_id = ?
+                ORDER BY c.state_code, c.name
+                LIMIT 200;
+            `;
+            params = [accountId];
+        }
+
+        const [rows] = await connection.query(sql, params);
+
+        res.render('cities', {
+            title: 'Browse Cities',
+            cities: rows,
+            user: req.session.user,
+            keyword: keyword
+        });
+    } catch (e) {
+        console.error('Load cities error:', e);
+        res.status(500).render('error', {
+            message: 'Failed to load cities',
+            error: e
+        });
+    } finally {
+        if (connection) await connection.end();
+    }
+});
+
 app.get('/login', (req, res) => {
     if (req.session.user) return res.redirect('/');
     res.render('login', { title: 'User Login', error: null });
@@ -447,6 +502,115 @@ app.get('/api/q4', requireUser, async (req, res) => {
         if (connection) {
             await connection.end();
         }
+    }
+});
+
+app.post('/favorite/:city_id', requireUser, async (req, res) => {
+    const cityId = Number(req.params.city_id);
+    const accountId = req.session.user.account_id;
+    const purpose = req.body.purpose || 'general';
+
+    let connection;
+    try {
+        connection = await mysql.createConnection(dbConfig);
+
+        await connection.query(
+            'INSERT IGNORE INTO FavoriteCity (account_id, city_id, purpose) VALUES (?, ?, ?);',
+            [accountId, cityId, purpose]
+        );
+
+        res.redirect('back');
+    } catch (e) {
+        console.error('Add favorite error:', e);
+        res.status(500).render('error', {
+            message: 'Failed to add favorite city',
+            error: e
+        });
+    } finally {
+        if (connection) await connection.end();
+    }
+});
+
+app.post('/favorite/:city_id/remove', requireUser, async (req, res) => {
+    const cityId = Number(req.params.city_id);
+    const accountId = req.session.user.account_id;
+
+    let connection;
+    try {
+        connection = await mysql.createConnection(dbConfig);
+
+        await connection.query(
+            'DELETE FROM FavoriteCity WHERE account_id = ? AND city_id = ?;',
+            [accountId, cityId]
+        );
+
+        res.redirect('back');
+    } catch (e) {
+        console.error('Remove favorite error:', e);
+        res.status(500).render('error', {
+            message: 'Failed to remove favorite city',
+            error: e
+        });
+    } finally {
+        if (connection) await connection.end();
+    }
+});
+
+app.get('/favorites', requireUser, async (req, res) => {
+    const accountId = req.session.user.account_id;
+
+    let connection;
+    try {
+        connection = await mysql.createConnection(dbConfig);
+
+        const [rows] = await connection.query(
+            `SELECT c.city_id, c.name, c.state_code, c.country_code, c.lat, c.lon, f.created_at, f.purpose
+             FROM FavoriteCity f
+             JOIN CityData c ON f.city_id = c.city_id
+             WHERE f.account_id = ?
+             ORDER BY f.created_at DESC;`,
+            [accountId]
+        );
+
+        res.render('favorites', {
+            title: 'My Favorite Cities',
+            cities: rows,
+            user: req.session.user
+        });
+    } catch (e) {
+        console.error('Load favorites error:', e);
+        res.status(500).render('error', {
+            message: 'Failed to load favorite cities',
+            error: e
+        });
+    } finally {
+        if (connection) await connection.end();
+    }
+});
+
+app.post('/favorite/:city_id/purpose', requireUser, async (req, res) => {
+    const cityId = Number(req.params.city_id);
+    const accountId = req.session.user.account_id;
+    const purpose = req.body.purpose || 'general';
+
+    let connection;
+    try {
+        connection = await mysql.createConnection(dbConfig);
+
+        await connection.query(
+            'UPDATE FavoriteCity SET purpose = ? WHERE account_id = ? AND city_id = ?;',
+            [purpose, accountId, cityId]
+        );
+
+        res.redirect('back');
+    } catch (e) {
+        console.error('Update favorite purpose error:', e);
+        res.status(500).render('error', {
+            message: 'Failed to update favorite purpose',
+            error: e
+        });
+    } finally {
+        if (connection) await connection.end();
     }
 });
 

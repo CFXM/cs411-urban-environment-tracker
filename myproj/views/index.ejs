@@ -49,6 +49,17 @@
               <i class="bi bi-person-circle me-1"></i> <%= user.email %>
             </button>
             <ul class="dropdown-menu dropdown-menu-end">
+              <li>
+                <a class="dropdown-item" href="/cities">
+                  <i class="bi bi-geo-alt me-1"></i> Browse Cities
+                </a>
+              </li>
+              <li>
+                <a class="dropdown-item" href="/favorites">
+                  <i class="bi bi-heart-fill me-1"></i> My Favorites
+                </a>
+              </li>
+              <li><hr class="dropdown-divider"></li>
               <li><a class="dropdown-item" href="/change-password">Change Password</a></li>
               <li><hr class="dropdown-divider"></li>
               <li><a class="dropdown-item text-danger" href="/logout">Logout</a></li>
@@ -115,20 +126,28 @@
                 <small class="text-muted">Popular cities with good air quality.</small>
               </button>
 
-              <button class="list-group-item list-group-item-action query-btn py-3 bg-light" onclick="checkHealth()">
-                <div class="d-flex w-100 justify-content-between">
-                  <h6 class="mb-1 text-secondary">System Health</h6>
-                  <i class="bi bi-activity"></i>
-                </div>
-                <small class="text-muted">Check database connection status.</small>
-              </button>
-
             </div>
           </div>
         </div>
       </div>
 
       <div class="col-lg-8">
+        <div class="card mb-4 table-card">
+          <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+            <h6 class="m-0 fw-bold text-primary">
+              <i class="bi bi-activity me-1"></i> System Health
+            </h6>
+            <button class="btn btn-sm btn-outline-primary" onclick="checkHealth()">
+              <i class="bi bi-arrow-repeat me-1"></i>Check
+            </button>
+          </div>
+          <div class="card-body">
+            <div id="healthStatus" class="text-muted small">
+              Click “Check” to show database status
+            </div>
+          </div>
+        </div>
+        
         <div id="statusAlert" class="alert alert-light border shadow-sm d-flex align-items-center" role="alert">
           <i id="statusIcon" class="bi bi-info-circle-fill me-2 text-primary"></i>
           <div>
@@ -136,10 +155,6 @@
             <span id="status">Waiting for query selection...</span>
           </div>
         </div>
-
-        
-
-[Image of Data Table Layout]
 
         <div class="card table-card">
           <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
@@ -198,21 +213,37 @@
     }
 
     async function checkHealth() {
-      setStatus("Checking DB health ...", 'loading');
+      const box = document.getElementById("healthStatus");
+      box.innerHTML = '<span class="text-warning"><i class="bi bi-hourglass-split"></i> Checking DB health...</span>';
+
       try {
         const res = await fetch('/health');
         const data = await res.json();
-        
-        const parts = [`db=${data.db || 'unknown'}`];
-        if (data.error) parts.push(`error=${data.error}`);
-        if (data.code) parts.push(`code=${data.code}`);
-        if (data.errno !== undefined) parts.push(`errno=${data.errno}`);
-        if (data.sqlState) parts.push(`sqlState=${data.sqlState}`);
-        if (data.message) parts.push(`msg=${data.message}`);
-        
-        setStatus('Health: ' + parts.join(' | '), data.error ? 'error' : 'success');
+
+        const ok = data.db === 'up';
+
+        box.innerHTML = `
+          <p class="mb-1">
+            <span class="fw-bold text-${ok ? 'success' : 'danger'}">
+              <i class="bi ${ok ? 'bi-check-circle-fill' : 'bi-x-circle-fill'} me-1"></i>
+              DB Status: ${data.db || 'unknown'}
+            </span>
+          </p>
+          <p class="mb-0 text-muted small">
+            SQLState: ${data.sqlState || '-'}<br>
+            Message: ${data.message || '-'}
+          </p>
+        `;
+
+        setStatus('Health: db=' + (data.db || 'unknown'), ok ? 'success' : 'error');
         updateBadge(0);
       } catch (e) {
+        box.innerHTML = `
+          <span class="text-danger">
+            <i class="bi bi-exclamation-triangle-fill me-1"></i>
+            Error: ${e.message}
+          </span>
+        `;
         setStatus('Health request failed: ' + e.message, 'error');
       }
     }
