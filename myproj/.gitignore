@@ -1,2 +1,4 @@
 .env
 verify.sql
+procedure.sql
+trigger.sql

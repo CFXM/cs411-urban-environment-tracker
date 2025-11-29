@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title><%= title %></title>
+
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+
+  <style>
+    :root {
+      --bs-body-bg: #f3f5f9;
+      --card-border-radius: 1rem;
+    }
+    body {
+      background-color: var(--bs-body-bg);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+    .main-content {
+      flex: 1;
+    }
+    .dashboard-card {
+      border: none;
+      box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+      border-radius: var(--card-border-radius);
+      background: white;
+      height: 100%;
+      transition: box-shadow 0.3s ease;
+    }
+    .card-header-custom {
+      background: transparent;
+      border-bottom: 1px solid rgba(0,0,0,0.05);
+      padding: 1.5rem 1.5rem 1rem;
+    }
+    .avatar-circle {
+      width: 32px; height: 32px; 
+      background-color: rgba(255,255,255,0.2); 
+      border-radius: 50%;
+      display: inline-flex; align-items: center; justify-content: center;
+      margin-right: 8px;
+    }
+    .stat-card {
+      border-radius: 0.75rem;
+      padding: 1.25rem;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      transition: transform 0.2s;
+      border: 1px solid transparent;
+    }
+    .theme-temp {
+      background-color: rgba(220, 53, 69, 0.04);
+      border-color: rgba(220, 53, 69, 0.1);
+      color: #dc3545;
+    }
+    .theme-humidity {
+      background-color: rgba(13, 110, 253, 0.04);
+      border-color: rgba(13, 110, 253, 0.1);
+      color: #0d6efd;
+    }
+    .theme-aqi {
+      background-color: rgba(25, 135, 84, 0.04);
+      border-color: rgba(25, 135, 84, 0.1);
+      color: #198754;
+    }
+    .stat-label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      font-weight: 700;
+      opacity: 0.8;
+      margin-bottom: 0.25rem;
+    }
+    .stat-value {
+      font-size: 1.85rem;
+      font-weight: 700;
+      color: #212529;
+      line-height: 1.2;
+    }
+    .stat-icon-box {
+      width: 40px; height: 40px;
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.25rem;
+      margin-bottom: 0.5rem;
+      background-color: white;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+    }
+    .min-max-row {
+      display: flex;
+      align-items: center;
+      margin-top: 0.75rem;
+      padding-top: 0.75rem;
+      border-top: 1px solid; 
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+    .min-max-item {
+      display: flex; align-items: center; gap: 3px;
+    }
+    .chart-legend-item {
+      display: inline-flex; align-items: center; margin-left: 1rem;
+      font-size: 0.85rem; color: #6c757d;
+      background: #f8f9fa; padding: 4px 10px; border-radius: 20px;
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+  </style>
+</head>
+<body>
+
+  <nav class="navbar navbar-expand-lg navbar-dark bg-dark mb-4 py-3 shadow-sm">
+    <div class="container">
+      <a class="navbar-brand fw-bold d-flex align-items-center" href="/">
+        <i class="bi bi-buildings-fill me-2 fs-4"></i>
+        <span>Urban Environment Tracker</span>
+      </a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse justify-content-end" id="navbarNav">
+        <div class="d-flex align-items-center">
+          <% if (user) { %>
+            <div class="d-flex align-items-center text-white me-4 border-end pe-4 border-secondary">
+              <div class="avatar-circle"> <i class="bi bi-person-fill"></i> </div>
+              <div class="d-flex flex-column">
+                <span class="small fw-bold lh-1"><%= user.email %></span>
+                <span class="small text-white-50" style="font-size: 0.7rem;">User</span>
+              </div>
+            </div>
+            <div class="dropdown">
+              <button class="btn btn-outline-light dropdown-toggle btn-sm px-3" type="button" data-bs-toggle="dropdown">Menu</button>
+              <ul class="dropdown-menu dropdown-menu-end shadow border-0 mt-2">
+                <li><a class="dropdown-item py-2" href="/cities"><i class="bi bi-geo-alt me-2 text-primary"></i>Browse Cities</a></li>
+                <li><a class="dropdown-item py-2" href="/favorites"><i class="bi bi-heart-fill me-2 text-danger"></i>My Favorites</a></li>
+                <li><hr class="dropdown-divider"></li>
+                <li><a class="dropdown-item" href="/change-password">Change Password</a></li>
+                <li><a class="dropdown-item text-danger" href="/logout">Logout</a></li>
+              </ul>
+            </div>
+          <% } else { %>
+            <div>
+              <a href="/login" class="btn btn-sm btn-primary me-2 px-4">Login</a>
+              <a href="/register" class="btn btn-sm btn-outline-light px-4">Register</a>
+            </div>
+          <% } %>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <div class="container main-content mb-5">
+    
+    <nav aria-label="breadcrumb" class="mb-4">
+      <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="/cities" class="text-decoration-none text-secondary">Cities</a></li>
+        <li class="breadcrumb-item active fw-bold" aria-current="page"><%= city.name %></li>
+      </ol>
+    </nav>
+
+    <div class="row align-items-end mb-4">
+      <div class="col-md-8">
+        <div class="d-flex align-items-center mb-2">
+          <h1 class="fw-bold mb-0 display-5 me-3 text-dark"><%= city.name %></h1>
+          <span class="badge bg-dark fs-6 rounded-pill px-3 py-2"><%= city.country_code %></span>
+        </div>
+        <div class="text-muted d-flex align-items-center gap-3">
+          <% if (city.state_code) { %>
+            <span class="d-flex align-items-center"><i class="bi bi-map me-1"></i> State: <%= city.state_code %></span>
+          <% } %>
+          <span class="d-flex align-items-center border-start ps-3"><i class="bi bi-crosshair me-1"></i> <%= city.lat %>, <%= city.lon %></span>
+        </div>
+      </div>
+      <div class="col-md-4 text-md-end mt-3 mt-md-0">
+        <div class="card d-inline-block bg-white border-0 shadow-sm px-3 py-2 rounded-3">
+            <small class="text-muted d-block text-uppercase" style="font-size: 0.7rem; letter-spacing: 1px;">Last Update</small>
+            <span class="fw-bold text-primary font-monospace"><i class="bi bi-clock-history me-1"></i><%= city.updated_at ? city.updated_at.toISOString().slice(0,19).replace('T',' ') : 'Never' %></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-4">
+      
+      <div class="col-lg-4">
+        <div class="dashboard-card h-100">
+          <div class="card-header-custom">
+            <h5 class="fw-bold m-0 text-dark">
+              <i class="bi bi-speedometer2 me-2 text-primary"></i>City Overview
+            </h5>
+          </div>
+          
+          <div class="card-body p-4">
+            
+            <h6 class="text-uppercase text-muted small fw-bold mb-3" style="font-size: 0.75rem; letter-spacing: 0.5px;">Current Conditions</h6>
+
+            <div class="mb-3 p-3 theme-temp rounded-3 border">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <div class="stat-label text-danger">Temperature</div>
+                        <div class="display-4 fw-bold text-dark lh-1">
+                             <% if (city.temp_c !== null) { %><%= city.temp_c %>°<% } else { %>--<% } %>
+                        </div>
+                        <div class="small text-muted mt-1">Celsius</div>
+                    </div>
+                    <i class="bi bi-thermometer-sun text-danger" style="font-size: 3.5rem; opacity: 0.8;"></i>
+                </div>
+            </div>
+
+            <div class="row g-3">
+              <div class="col-6">
+                <div class="stat-card theme-humidity">
+                  <div class="stat-icon-box text-primary"><i class="bi bi-droplet-fill"></i></div> <div class="stat-label">Humidity</div>
+                  <div class="stat-value"><%= (city.humidity_pct !== null) ? city.humidity_pct : '--' %><span class="fs-6">%</span></div>
+                </div>
+              </div>
+              <div class="col-6">
+                <div class="stat-card theme-aqi">
+                  <div class="stat-icon-box text-success"><i class="bi bi-wind"></i></div> <div class="stat-label">Air Quality</div>
+                  <div class="stat-value"><%= (city.aqi !== null) ? city.aqi : '--' %></div>
+                </div>
+              </div>
+            </div>
+
+            <% if (summary) { %>
+              <hr class="my-4 border-secondary border-opacity-10">
+
+              <div class="d-flex justify-content-between align-items-end mb-3">
+                <h6 class="text-uppercase text-muted small fw-bold m-0" style="font-size: 0.75rem; letter-spacing: 0.5px;">
+                  Past 7 Days Summary
+                </h6>
+                <span class="badge bg-light text-secondary border rounded-pill"><%= summary.num_records %> Records</span>
+              </div>
+
+              <div class="mb-3">
+                  <div class="stat-card theme-temp d-flex flex-row align-items-center justify-content-between px-4 py-3">
+                      
+                      <div>
+                          <div class="stat-label text-danger">Avg Temp</div>
+                          <div class="display-4 fw-bold text-dark lh-1 mb-1"><%= summary.avg_temp %>°</div>
+                          <div class="text-muted small">Celsius</div>
+                      </div>
+
+                      <div class="d-flex flex-column justify-content-center px-4 border-start border-end border-danger border-opacity-10 mx-auto">
+                          <div class="d-flex align-items-center justify-content-between gap-3 mb-1">
+                              <span class="small text-danger opacity-75 fw-bold text-uppercase" style="font-size: 0.65rem">Max</span>
+                              <span class="fw-bold text-dark"><%= summary.max_temp %>°</span>
+                          </div>
+                          <div class="d-flex align-items-center justify-content-between gap-3">
+                              <span class="small text-primary opacity-75 fw-bold text-uppercase" style="font-size: 0.65rem">Min</span>
+                              <span class="fw-bold text-dark"><%= summary.min_temp %>°</span>
+                          </div>
+                      </div>
+
+                      <div class="text-danger opacity-75">
+                          <i class="bi bi-thermometer-sun" style="font-size: 2.5rem;"></i>
+                      </div>
+
+                  </div>
+              </div>
+
+              <div class="row g-3">
+                <div class="col-6">
+                    <div class="stat-card theme-humidity">
+                        <div class="stat-icon-box text-primary"><i class="bi bi-droplet-fill"></i></div>
+                        <div class="stat-label">Avg Humidity</div>
+                        <div class="stat-value mb-1"><%= summary.avg_humidity %><span class="fs-6">%</span></div>
+                        <div class="min-max-row border-primary border-opacity-25 text-primary justify-content-center">
+                            <span class="min-max-item me-2" title="Min"><i class="bi bi-arrow-down"></i><%= summary.min_humidity || '-' %></span>
+                            <span class="opacity-50">|</span>
+                            <span class="min-max-item ms-2" title="Max"><i class="bi bi-arrow-up"></i><%= summary.max_humidity || '-' %></span>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-6">
+                    <div class="stat-card theme-aqi">
+                        <div class="stat-icon-box text-success"><i class="bi bi-wind"></i></div>
+                        <div class="stat-label">Avg Air Quality</div>
+                        <div class="stat-value mb-1"><%= summary.avg_aqi %></div>
+                        <div class="min-max-row border-success border-opacity-25 text-success justify-content-center">
+                             <span class="min-max-item me-2" title="Min"><i class="bi bi-arrow-down"></i><%= summary.min_aqi || '-' %></span>
+                             <span class="opacity-50">|</span>
+                             <span class="min-max-item ms-2" title="Max"><i class="bi bi-arrow-up"></i><%= summary.max_aqi || '-' %></span>
+                        </div>
+                    </div>
+                </div>
+              </div>
+            <% } %>
+
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-8">
+        <div class="dashboard-card h-100">
+          <div class="card-header-custom d-flex flex-wrap justify-content-between align-items-center">
+            <h5 class="fw-bold m-0 text-dark"><i class="bi bi-graph-up-arrow me-2 text-info"></i>Historical Trends</h5>
+            <div class="mt-2 mt-sm-0">
+                <div class="chart-legend-item"><div class="dot bg-danger"></div> Temp</div>
+                <div class="chart-legend-item"><div class="dot bg-primary"></div> Humidity</div>
+                <div class="chart-legend-item"><div class="dot bg-success"></div> AQI</div>
+            </div>
+          </div>
+          <div class="card-body p-4">
+            <% if (history.length === 0) { %>
+              <div class="text-center py-5 text-muted d-flex flex-col justify-content-center align-items-center h-100">
+                <div><i class="bi bi-clipboard-data" style="font-size: 4rem; opacity: 0.3;"></i><p class="mt-3 fs-5">No historical data available.</p></div>
+              </div>
+            <% } else { %>
+              <div style="position: relative; height: 100%; min-height: 400px; width: 100%;">
+                <canvas id="weatherChart"></canvas>
+              </div>
+            <% } %>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer class="mt-auto py-4 text-center text-muted small bg-white border-top">
+    <div class="container">Urban Environment Tracker &copy; 2025</div>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+  <script>
+    const historyData = <%- JSON.stringify(history || []) %>;
+
+    if (historyData.length > 0) {
+      const labels = historyData.map(r => {
+        const d = new Date(r.collected_date);
+        return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+      });
+      
+      const tempData = historyData.map(r => r.avg_temp);
+      const humidityData = historyData.map(r => r.avg_humidity);
+      const aqiData = historyData.map(r => r.avg_aqi);
+
+      const ctx = document.getElementById('weatherChart').getContext('2d');
+      
+      Chart.defaults.font.family = "'Segoe UI', system-ui, -apple-system, sans-serif";
+      Chart.defaults.color = '#6c757d';
+
+      const chart = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: labels,
+          datasets: [
+            {
+              label: 'Avg Temp (°C)',
+              data: tempData,
+              borderColor: '#dc3545',
+              backgroundColor: 'rgba(220, 53, 69, 0.05)',
+              borderWidth: 2,
+              yAxisID: 'y',
+              tension: 0.4,
+              pointRadius: 3,
+              pointBackgroundColor: '#fff',
+              pointBorderColor: '#dc3545',
+              pointHoverRadius: 6,
+              fill: true
+            },
+            {
+              label: 'Avg Humidity (%)',
+              data: humidityData,
+              borderColor: '#0d6efd',
+              backgroundColor: 'transparent',
+              borderWidth: 2,
+              borderDash: [5, 5],
+              yAxisID: 'y1',
+              tension: 0.4,
+              pointRadius: 0,
+              pointHoverRadius: 5
+            },
+            {
+              label: 'Avg AQI',
+              data: aqiData,
+              borderColor: '#198754',
+              backgroundColor: 'transparent',
+              borderWidth: 2,
+              borderDash: [2, 2],
+              yAxisID: 'y2',
+              tension: 0.4,
+              pointRadius: 0,
+              pointHoverRadius: 5
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: {
+            mode: 'index',
+            intersect: false
+          },
+          plugins: {
+            legend: {
+              display: false
+            },
+            tooltip: {
+              backgroundColor: 'rgba(33, 37, 41, 0.95)',
+              padding: 12,
+              titleFont: { size: 13 },
+              bodyFont: { size: 13 },
+              cornerRadius: 8,
+              displayColors: true,
+              callbacks: {
+                label: (ctx) => {
+                   let label = ctx.dataset.label || '';
+                   if (label) label += ': ';
+                   if (ctx.parsed.y !== null) label += ctx.parsed.y;
+                   return label;
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              ticks: { font: { size: 11 } }
+            },
+            y: {
+              type: 'linear',
+              position: 'left',
+              title: {
+                display: true,
+                text: 'Temperature (°C)',
+                font: { weight: 'bold', size: 11 },
+                color: '#dc3545'
+              },
+              ticks: { color: '#dc3545' },
+              grid: { color: '#f0f0f0' },
+              suggestedMin: Math.min(...tempData) - 5,
+              suggestedMax: Math.max(...tempData) + 5
+            },
+            y1: {
+              type: 'linear',
+              position: 'right',
+              grid: { drawOnChartArea: false },
+              title: {
+                display: true,
+                text: 'Humidity (%)',
+                font: { weight: 'bold', size: 11 },
+                color: '#0d6efd'
+              },
+              ticks: { color: '#0d6efd' },
+              min: 0,
+              max: 100
+            },
+            y2: {
+              type: 'linear',
+              position: 'right',
+              display: true,
+              grid: { drawOnChartArea: false },
+              title: {
+                display: true,
+                text: 'AQI',
+                font: { weight: 'bold', size: 11 },
+                color: '#198754'
+              },
+              ticks: { color: '#198754' },
+              suggestedMin: 0,
+              suggestedMax: Math.max(...aqiData, 100)
+            }
+          }
+        }
+      });
+    }
+  </script>
+</body>
+</html>

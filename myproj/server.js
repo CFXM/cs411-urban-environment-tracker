@@ -103,6 +103,53 @@ app.get('/cities', requireUser, async (req, res) => {
     }
 });
 
+app.get('/cities/:city_id', requireUser, async (req, res) => {
+    const cityId = Number(req.params.city_id);
+    let connection;
+
+    try {
+        connection = await mysql.createConnection(dbConfig);
+
+        const days = 7;
+
+        const [rowsSP] = await connection.query(
+            'CALL get_city_summary(?, ?)',
+            [cityId, days]
+        );
+
+        if (!Array.isArray(rowsSP) || !rowsSP[0] || rowsSP[0].length === 0) {
+            return res.status(404).render('error', {
+                message: 'City not found',
+                error: {}
+            });
+        }
+
+        const city = rowsSP[0][0];
+        const historyRows = rowsSP[1] || [];
+
+        let summary = null;
+        if (Array.isArray(rowsSP[2]) && rowsSP[2].length > 0) {
+            summary = rowsSP[2][0];
+        }
+
+        res.render('city_detail', {
+            title: `City Detail - ${city.name}`,
+            city,
+            history: historyRows,
+            summary,
+            user: req.session.user
+        });
+    } catch (e) {
+        console.error('Load city detail error:', e);
+        res.status(500).render('error', {
+            message: 'Failed to load city detail',
+            error: e
+        });
+    } finally {
+        if (connection) await connection.end();
+    }
+});
+
 app.get('/login', (req, res) => {
     if (req.session.user) return res.redirect('/');
     res.render('login', { title: 'User Login', error: null });
@@ -278,7 +325,7 @@ app.post('/change-password', requireUser, async (req, res) => {
     }
 });
 
-app.get('/logout', (req, res) => req.session.destroy(() => {res.redirect('/login');}));
+app.get('/logout', (req, res) => req.session.destroy(() => {res.redirect('/');}));
 
 app.get('/admin', requireAdmin, (req, res) => res.render('admin', { title: 'Admin Panel' }));
 
@@ -477,19 +524,16 @@ app.get('/api/q3', requireUser, async (req, res) => {
 app.get('/api/q4', requireUser, async (req, res) => {
     let connection;
     const sql = `
-        SELECT c.city_id, c.name AS city_name, COUNT(fc.account_id) AS num_favorites
+        SELECT c.city_id, c.name AS city_name, c.popularity AS num_favorites
         FROM CityData c
-        JOIN FavoriteCity fc ON c.city_id = fc.city_id
         JOIN AirQuality a ON c.air_quality_id = a.air_quality_id
         WHERE a.aqi < 100
         GROUP BY c.city_id, c.name
-        HAVING COUNT(fc.account_id) > (
-            SELECT AVG(fav_count) FROM (
-                SELECT COUNT(account_id) AS fav_count
-                FROM FavoriteCity
-                GROUP BY city_id
-            ) AS city_counts
-        )
+          AND c.popularity > 0
+          AND c.popularity >= (
+            SELECT AVG(popularity)
+            FROM CityData
+          )
         ORDER BY num_favorites DESC;
     `;
     try {
