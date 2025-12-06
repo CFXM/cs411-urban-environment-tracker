@@ -614,6 +614,7 @@ app.post('/favorite/:city_id/remove', requireUser, async (req, res) => {
 // gets all the favorite cities
 app.get('/favorites', requireUser, async (req, res) => {
     const accountId = req.session.user.account_id;
+    const cityId = Number(req.params.city_id);
 
     let connection;
     try {
