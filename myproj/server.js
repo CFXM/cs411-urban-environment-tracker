@@ -331,6 +331,7 @@ app.get('/admin', requireAdmin, (req, res) => res.render('admin', { title: 'Admi
 
 app.get('/admin/login', (req, res) => res.render('admin_login', { title: 'Admin Login', error: null }));
 
+// logging in the user 
 app.post('/admin/login', (req, res) => {
     const { username, password } = req.body;
     const ADMIN_USER = process.env.ADMIN_USER;
@@ -549,22 +550,28 @@ app.get('/api/q4', requireUser, async (req, res) => {
     }
 });
 
+// add a city to user favorites
 app.post('/favorite/:city_id', requireUser, async (req, res) => {
     const cityId = Number(req.params.city_id);
     const accountId = req.session.user.account_id;
-    const purpose = req.body.purpose || 'general';
+    const purpose = req.body.purpose || 'general'; // defaults to general
 
     let connection;
     try {
         connection = await mysql.createConnection(dbConfig);
+        await connection.beginTransaction(); // beginning transaction here!
 
+        // row locking (exclusive)
+        const [rows] = await connection.query('SELECT account_id, city_id FROM FavoriteCity WHERE account_id = ? AND city_id = ? FOR UPDATE',  [accountId, cityId])
+        // do the insert 
         await connection.query(
             'INSERT IGNORE INTO FavoriteCity (account_id, city_id, purpose) VALUES (?, ?, ?);',
-            [accountId, cityId, purpose]
-        );
-
+            [accountId, cityId, purpose]);
+        
+        await connection.commit();
         res.redirect('back');
     } catch (e) {
+        await connection.rollback(); // rollback
         console.error('Add favorite error:', e);
         res.status(500).render('error', {
             message: 'Failed to add favorite city',
@@ -575,6 +582,7 @@ app.post('/favorite/:city_id', requireUser, async (req, res) => {
     }
 });
 
+// removes a city from favorites
 app.post('/favorite/:city_id/remove', requireUser, async (req, res) => {
     const cityId = Number(req.params.city_id);
     const accountId = req.session.user.account_id;
@@ -582,14 +590,17 @@ app.post('/favorite/:city_id/remove', requireUser, async (req, res) => {
     let connection;
     try {
         connection = await mysql.createConnection(dbConfig);
-
+        await connection.beginTransaction();
+        // locking exclusive
+        await connection.query('SELECT city_id, account_id FROM FavoriteCity WHERE account_id = ? AND city_id = ? FOR UPDATE', [accountId, cityId])
         await connection.query(
             'DELETE FROM FavoriteCity WHERE account_id = ? AND city_id = ?;',
             [accountId, cityId]
         );
-
+        await connection.commit();
         res.redirect('back');
     } catch (e) {
+        await connection.rollback();
         console.error('Remove favorite error:', e);
         res.status(500).render('error', {
             message: 'Failed to remove favorite city',
@@ -600,13 +611,15 @@ app.post('/favorite/:city_id/remove', requireUser, async (req, res) => {
     }
 });
 
+// gets all the favorite cities
 app.get('/favorites', requireUser, async (req, res) => {
     const accountId = req.session.user.account_id;
 
     let connection;
     try {
         connection = await mysql.createConnection(dbConfig);
-
+        await connection.beginTransaction();
+        await connection.query('SELECT city_id, account_id FROM FavoriteCity WHERE account_id  = ? AND city_id = ? IN SHARE MODE',  [accountId, cityId])
         const [rows] = await connection.query(
             `SELECT c.city_id, c.name, c.state_code, c.country_code, c.lat, c.lon, f.created_at, f.purpose
              FROM FavoriteCity f
@@ -615,6 +628,7 @@ app.get('/favorites', requireUser, async (req, res) => {
              ORDER BY f.created_at DESC;`,
             [accountId]
         );
+        await connection.commit();
 
         res.render('favorites', {
             title: 'My Favorite Cities',
@@ -622,6 +636,7 @@ app.get('/favorites', requireUser, async (req, res) => {
             user: req.session.user
         });
     } catch (e) {
+        await connection.rollback();
         console.error('Load favorites error:', e);
         res.status(500).render('error', {
             message: 'Failed to load favorite cities',
@@ -632,6 +647,7 @@ app.get('/favorites', requireUser, async (req, res) => {
     }
 });
 
+// updates the purpose of the favorite city 
 app.post('/favorite/:city_id/purpose', requireUser, async (req, res) => {
     const cityId = Number(req.params.city_id);
     const accountId = req.session.user.account_id;
@@ -640,14 +656,17 @@ app.post('/favorite/:city_id/purpose', requireUser, async (req, res) => {
     let connection;
     try {
         connection = await mysql.createConnection(dbConfig);
+        await connection.beginTransaction();
 
+        await connectionq.query('SELECT city_id, account_id FROM FavoriteCity WHERE account_id = ? AND city_id = ? FOR UPDATE', [accountId, cityId]);
         await connection.query(
             'UPDATE FavoriteCity SET purpose = ? WHERE account_id = ? AND city_id = ?;',
             [purpose, accountId, cityId]
         );
-
+        await connection.commit();
         res.redirect('back');
     } catch (e) {
+        await connection.rollback();
         console.error('Update favorite purpose error:', e);
         res.status(500).render('error', {
             message: 'Failed to update favorite purpose',
@@ -658,5 +677,5 @@ app.post('/favorite/:city_id/purpose', requireUser, async (req, res) => {
     }
 });
 
-const PORT = process.env.PORT;
+const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
