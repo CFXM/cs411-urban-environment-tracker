@@ -620,7 +620,7 @@ app.get('/favorites', requireUser, async (req, res) => {
     try {
         connection = await mysql.createConnection(dbConfig);
         await connection.beginTransaction();
-        await connection.query('SELECT city_id, account_id FROM FavoriteCity WHERE account_id  = ? AND city_id = ? IN SHARE MODE',  [accountId, cityId])
+        await connection.query('SELECT city_id, account_id FROM FavoriteCity WHERE account_id  = ? AND city_id = ? LOCK IN SHARE MODE',  [accountId, cityId])
         const [rows] = await connection.query(
             `SELECT c.city_id, c.name, c.state_code, c.country_code, c.lat, c.lon, f.created_at, f.purpose
              FROM FavoriteCity f
