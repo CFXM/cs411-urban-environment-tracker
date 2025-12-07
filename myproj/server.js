@@ -659,7 +659,7 @@ app.post('/favorite/:city_id/purpose', requireUser, async (req, res) => {
         connection = await mysql.createConnection(dbConfig);
         await connection.beginTransaction();
 
-        await connectionq.query('SELECT city_id, account_id FROM FavoriteCity WHERE account_id = ? AND city_id = ? FOR UPDATE', [accountId, cityId]);
+        await connection.query('SELECT city_id, account_id FROM FavoriteCity WHERE account_id = ? AND city_id = ? FOR UPDATE', [accountId, cityId]);
         await connection.query(
             'UPDATE FavoriteCity SET purpose = ? WHERE account_id = ? AND city_id = ?;',
             [purpose, accountId, cityId]
