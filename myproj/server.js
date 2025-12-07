@@ -527,13 +527,15 @@ app.get('/api/q4', requireUser, async (req, res) => {
     const sql = `
         SELECT c.city_id, c.name AS city_name, c.popularity AS num_favorites
         FROM CityData c
-        JOIN AirQuality a ON c.air_quality_id = a.air_quality_id WHERE a.aqi < 150
-        GROUP BY c.city_id, c.name
+        JOIN AirQuality a ON c.air_quality_id = a.air_quality_id
+        WHERE a.aqi < 150
           AND c.popularity > 0
           AND c.popularity >= (
             SELECT AVG(popularity)
             FROM CityData
+            WHERE popularity > 0
           )
+        GROUP BY c.city_id
         ORDER BY num_favorites DESC;
     `;
     try {
