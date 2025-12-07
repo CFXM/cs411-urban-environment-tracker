@@ -561,7 +561,7 @@ app.post('/favorite/:city_id', requireUser, async (req, res) => {
         await connection.beginTransaction(); // beginning transaction here!
 
         // row locking (exclusive)
-        const [rows] = await connection.query('SELECT account_id, city_id FROM FavoriteCity WHERE account_id = ? AND city_id = ? FOR UPDATE',  [accountId, cityId])
+        const [rows] = await connection.query('SELECT city_id FROM FavoriteCity WHERE city_id = ? FOR UPDATE',  [cityId])
         // do the insert 
         await connection.query(
             'INSERT IGNORE INTO FavoriteCity (account_id, city_id, purpose) VALUES (?, ?, ?);',
@@ -591,7 +591,7 @@ app.post('/favorite/:city_id/remove', requireUser, async (req, res) => {
         connection = await mysql.createConnection(dbConfig);
         await connection.beginTransaction();
         // locking exclusive
-        await connection.query('SELECT city_id, account_id FROM FavoriteCity WHERE account_id = ? AND city_id = ? FOR UPDATE', [accountId, cityId])
+        await connection.query('SELECT city_id FROM FavoriteCity WHERE city_id = ? FOR UPDATE', [cityId])
         await connection.query(
             'DELETE FROM FavoriteCity WHERE account_id = ? AND city_id = ?;',
             [accountId, cityId]
@@ -614,12 +614,11 @@ app.post('/favorite/:city_id/remove', requireUser, async (req, res) => {
 app.get('/favorites', requireUser, async (req, res) => {
     const accountId = req.session.user.account_id;
 
-
     let connection;
     try {
         connection = await mysql.createConnection(dbConfig);
         await connection.beginTransaction();
-        await connection.query('SELECT account_id FROM FavoriteCity WHERE account_id  = ? LOCK IN SHARE MODE', [accountId])
+        await connection.query('SELECT account_id FROM FavoriteCity WHERE account_id = ? FOR SHARE', [accountId])
         const [rows] = await connection.query(
             `SELECT c.city_id, c.name, c.state_code, c.country_code, c.lat, c.lon, f.created_at, f.purpose
              FROM FavoriteCity f
@@ -658,7 +657,7 @@ app.post('/favorite/:city_id/purpose', requireUser, async (req, res) => {
         connection = await mysql.createConnection(dbConfig);
         await connection.beginTransaction();
 
-        await connection.query('SELECT city_id, account_id FROM FavoriteCity WHERE account_id = ? AND city_id = ? FOR UPDATE', [accountId, cityId]);
+        await connection.query('SELECT city_id FROM FavoriteCity WHERE city_id = ? FOR UPDATE', [cityId]);
         await connection.query(
             'UPDATE FavoriteCity SET purpose = ? WHERE account_id = ? AND city_id = ?;',
             [purpose, accountId, cityId]
