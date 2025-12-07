@@ -522,13 +522,12 @@ app.get('/api/q3', requireUser, async (req, res) => {
     }
 });
 
+// JOIN AirQuality a ON c.air_quality_id = a.air_quality_id WHERE a.aqi < 100
 app.get('/api/q4', requireUser, async (req, res) => {
     let connection;
     const sql = `
         SELECT c.city_id, c.name AS city_name, c.popularity AS num_favorites
         FROM CityData c
-        JOIN AirQuality a ON c.air_quality_id = a.air_quality_id
-        WHERE a.aqi < 100
         GROUP BY c.city_id, c.name
           AND c.popularity > 0
           AND c.popularity >= (
