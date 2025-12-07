@@ -614,13 +614,13 @@ app.post('/favorite/:city_id/remove', requireUser, async (req, res) => {
 // gets all the favorite cities
 app.get('/favorites', requireUser, async (req, res) => {
     const accountId = req.session.user.account_id;
-    const cityId = Number(req.params.city_id);
+
 
     let connection;
     try {
         connection = await mysql.createConnection(dbConfig);
         await connection.beginTransaction();
-        await connection.query('SELECT city_id, account_id FROM FavoriteCity WHERE account_id  = ? AND city_id = ? LOCK IN SHARE MODE',  [accountId, cityId])
+        await connection.query('SELECT account_id FROM FavoriteCity WHERE account_id  = ? LOCK IN SHARE MODE', [accountId])
         const [rows] = await connection.query(
             `SELECT c.city_id, c.name, c.state_code, c.country_code, c.lat, c.lon, f.created_at, f.purpose
              FROM FavoriteCity f
